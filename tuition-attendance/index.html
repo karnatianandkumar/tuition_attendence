@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AK TUETION</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Load Face API -->
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fas fa-user-shield"></i>
+                <h1 id="loginAppTitle">AK TUETION</h1>
+                <p>Please login to continue</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" required placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required placeholder="Enter password">
+                </div>
+                <div id="loginError" class="error-text" style="display: none; text-align: center; margin-top: 10px;">Invalid credentials</div>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 20px;">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app" style="display: none;">
+        <header>
+            <div class="header-top">
+                <h1 id="appTitleDisplay">AK TUETION</h1>
+                <div class="header-actions" style="display: flex; gap: 10px; align-items: center;">
+                    <button id="teacherProfileBtn" class="header-icon-btn" title="Teacher Profile"><i class="fas fa-user-cog"></i></button>
+                    <div class="date-picker-container">
+                        <input type="date" id="datePicker" />
+                    </div>
+                </div>
+            </div>
+            <div class="stats-cards">
+                <div class="stat-card">
+                    <span class="stat-title">Total</span>
+                    <span class="stat-value" id="totalStudents">0</span>
+                </div>
+                <div class="stat-card present-card">
+                    <span class="stat-title">Present</span>
+                    <span class="stat-value" id="presentCount">0</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="attendance"><i class="fas fa-list-check"></i> List</button>
+                <button class="tab-btn" data-tab="faceScan"><i class="fas fa-camera"></i> Face</button>
+                <button class="tab-btn" data-tab="diary"><i class="fas fa-book"></i> Diary</button>
+                <button class="tab-btn" data-tab="payments"><i class="fas fa-wallet"></i> Fees</button>
+                <button class="tab-btn" data-tab="students"><i class="fas fa-user-gear"></i> Manage</button>
+            </div>
+
+            <!-- Attendance Tab -->
+            <div id="attendanceTab" class="tab-content active">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px;">
+                    <span style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Student List</span>
+                    <button id="markAllPresentBtn" class="btn-primary" style="padding: 8px 12px; font-size: 12px; border-radius: var(--radius-sm);">
+                        <i class="fas fa-check-double"></i> Mark All
+                    </button>
+                </div>
+                <div id="attendanceList" class="student-list">
+                    <!-- Students will be injected here via JS -->
+                </div>
+            </div>
+
+            <!-- Face Scan Tab -->
+            <div id="faceScanTab" class="tab-content">
+                <div class="scanner-container">
+                    <div id="modelLoadingMsg" class="loading-msg">Loading AI Models... Please wait.</div>
+                    <div class="video-wrapper">
+                        <video id="webcam" autoplay muted playsinline></video>
+                        <canvas id="overlay"></canvas>
+                        <div class="scanner-overlay"></div>
+                    </div>
+                    <div class="scan-status" id="scanStatus">Position face in frame to mark attendance</div>
+                    <button id="startScannerBtn" class="btn-primary" style="margin-top: 16px; width: 100%; justify-content: center;">
+                        <i class="fas fa-video"></i> Start Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- History Tab (hidden, kept for data) -->
+            <div id="historyTab" class="tab-content" style="display:none !important;">
+                <div class="history-controls">
+                    <input type="date" id="historyDatePicker" />
+                </div>
+                <div id="historyList" class="history-list"></div>
+            </div>
+
+            <!-- Diary Tab -->
+            <div id="diaryTab" class="tab-content">
+                <div class="diary-header-bar">
+                    <div class="diary-header-title"><i class="fas fa-book"></i> Daily Diary & Homework</div>
+                    <div class="diary-today-label" id="diaryTabDate"></div>
+                </div>
+                <div id="diaryList" class="diary-student-list">
+                    <!-- Students for diary injected here -->
+                </div>
+            </div>
+
+            <!-- Payments Tab -->
+            <div id="paymentsTab" class="tab-content">
+                <div class="history-controls">
+                    <input type="month" id="paymentMonthPicker" />
+                </div>
+                <div class="stats-cards" style="margin-bottom: 20px;">
+                    <div class="stat-card" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
+                        <span class="stat-title" style="color: var(--success)">Paid This Month</span>
+                        <span class="stat-value" id="paidCount">0</span>
+                    </div>
+                </div>
+                <div id="paymentList" class="student-list">
+                    <!-- Payments will be injected here -->
+                </div>
+            </div>
+
+            <!-- Students Tab -->
+            <div id="studentsTab" class="tab-content">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="searchStudentInput" placeholder="Search by name, class, phone...">
+                </div>
+                <form id="addStudentForm" class="add-student-form">
+                    <input type="text" id="newStudentName" placeholder="Enter student name..." required>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </form>
+                <div id="manageStudentList" class="student-list">
+                    <!-- Students will be injected here via JS -->
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p><span id="footerTitleDisplay">AK TUETION</span> &copy; 2026</p>
+        </footer>
+
+        <!-- Face Registration Modal -->
+        <div id="faceModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Register Face for <span id="registerStudentName"></span></h3>
+                    <button class="close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="video-wrapper modal-video">
+                    <video id="registerWebcam" autoplay muted playsinline></video>
+                    <div class="scanner-overlay"></div>
+                </div>
+                <p id="registerStatus" class="scan-status">Please look at the camera...</p>
+                <button id="captureFaceBtn" class="btn-primary" style="width:100%; justify-content:center;" disabled>
+                    <i class="fas fa-camera"></i> Capture Face
+                </button>
+            </div>
+        </div>
+
+        <!-- Teacher Profile Modal -->
+        <div id="teacherModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Teacher Profile Settings</h3>
+                    <button class="close-teacher-modal close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <form id="teacherForm" class="profile-form">
+                    <div class="modal-section">
+                        <div class="modal-section-title"><i class="fas fa-info-circle"></i> General Settings</div>
+                        <div class="form-group">
+                            <label><i class="fas fa-school"></i> Tuition Name</label>
+                            <input type="text" id="teacherTuitionName" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-chalkboard-teacher"></i> Teacher Name</label>
+                            <input type="text" id="teacherName">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar-day"></i> Monthly Due Date (Day of month)</label>
+                            <input type="number" id="teacherDueDate" min="1" max="31" placeholder="e.g. 10">
+                        </div>
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title"><i class="fas fa-lock"></i> Security Settings</div>
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> Username</label>
+                            <input type="text" id="teacherUsername">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-key"></i> Password</label>
+                            <input type="password" id="teacherPassword">
+                        </div>
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title"><i class="fas fa-sticky-note"></i> Personal Notes</div>
+                        <div class="form-group">
+                            <textarea id="teacherNotes" rows="4" placeholder="Write your notes here..."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;">
+                        <i class="fas fa-save"></i> Save All Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Profile Modal -->
+        <div id="profileModal" class="modal">
+            <div class="modal-content profile-modal-content">
+                <div class="modal-header">
+                    <h3>Student Profile</h3>
+                    <button class="close-profile-modal close-modal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="profile-header-info">
+                    <div id="profileAvatar"></div>
+                    <h2 id="profileNameDisplay"></h2>
+                </div>
+                <div class="profile-stats">
+                    <div class="stat-box">
+                        <span class="stat-label">Present</span>
+                        <span class="stat-num success-text" id="profilePresent">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Absent</span>
+                        <span class="stat-num danger-text" id="profileAbsent">0</span>
+                    </div>
+                </div>
+                <form id="profileForm" class="profile-form">
+                    <input type="hidden" id="profileStudentId">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="profileName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Class</label>
+                        <input type="text" id="profileClass">
+                    </div>
+                    <div class="form-group">
+                        <label>Father's Name</label>
+                        <input type="text" id="profileFather">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="profilePhone">
+                    </div>
+                    <div class="form-group">
+                        <label>School Name</label>
+                        <input type="text" id="profileSchool">
+                    </div>
+                    <div class="form-group">
+                        <label>Monthly Tuition Fee</label>
+                        <input type="number" id="profileFee">
+                    </div>
+
+                    <div class="modal-section" style="margin-top: 10px;">
+                        <div class="modal-section-title"><i class="fas fa-book"></i> Homework / Daily Work</div>
+                        <div class="form-group">
+                            <label>What work done today?</label>
+                            <textarea id="profileHomework" rows="3" style="width:100%; padding:10px; background:var(--background); border:1px solid var(--border); border-radius:var(--radius-md); color:white; resize:none;" placeholder="Type homework details..."></textarea>
+                        </div>
+                        <div class="homework-capture-container" style="margin-top: 10px;">
+                            <div id="homeworkVideoContainer" style="display: none; position: relative; width: 100%; aspect-ratio: 4/3; background: #000; border-radius: var(--radius-md); overflow: hidden; margin-bottom: 10px;">
+                                <video id="homeworkVideo" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+                                <button type="button" id="captureHomeworkBtn" class="btn-primary" style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 8px 16px;">
+                                    <i class="fas fa-camera"></i> Capture
+                                </button>
+                            </div>
+                            <img id="homeworkPreview" style="display: none; width: 100%; border-radius: var(--radius-md); margin-bottom: 10px; border: 1px solid var(--border);" alt="Homework Preview">
+                            <button type="button" id="startHomeworkCamBtn" class="btn-primary" style="width: 100%; justify-content: center; background: var(--surface-light);">
+                                <i class="fas fa-camera"></i> Capture Homework Photo
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 15px;">
+                        <i class="fas fa-save"></i> Save Details
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+        <!-- Diary Modal -->
+        <div id="diaryModal" class="modal">
+            <div class="modal-content diary-modal-content">
+                <div class="modal-header">
+                    <div class="diary-modal-header-info">
+                        <div id="diaryModalAvatar"></div>
+                        <div>
+                            <h3 id="diaryModalStudentName">Student Diary</h3>
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;"><i class="fas fa-book"></i> Daily Work & Homework Log</div>
+                        </div>
+                    </div>
+                    <button class="close-modal close-diary-modal"><i class="fas fa-times"></i></button>
+                </div>
+
+                <!-- Today's Entry -->
+                <div class="diary-today-card">
+                    <div class="diary-today-badge"><i class="fas fa-calendar-day"></i> Today — <span id="diaryTodayDateLabel"></span></div>
+                    <div class="form-group" style="margin-top:14px;">
+                        <label><i class="fas fa-pencil-alt"></i> What did we study / do today?</label>
+                        <textarea id="diaryEntryText" rows="4" placeholder="e.g. Completed Chapter 5 algebra, practiced multiplication tables, discussed essay writing..."></textarea>
+                    </div>
+                    <div class="diary-photo-section">
+                        <div id="diaryVideoContainer" style="display:none; position:relative; width:100%; aspect-ratio:4/3; background:#000; border-radius:var(--radius-md); overflow:hidden; margin-bottom:10px;">
+                            <video id="diaryVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+                            <button type="button" id="captureHomeworkPageBtn" class="btn-primary" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:10px 20px;">
+                                <i class="fas fa-camera"></i> Capture
+                            </button>
+                        </div>
+                        <img id="diaryPhotoPreview" class="diary-preview-img" style="display:none;" alt="Homework Photo">
+                        <button type="button" id="openDiaryCamBtn" class="btn-secondary">
+                            <i class="fas fa-camera"></i> 📸 Capture Homework Page
+                        </button>
+                    </div>
+                    <button type="button" id="saveDiaryEntryBtn" class="btn-primary" style="width:100%;justify-content:center;margin-top:16px;">
+                        <i class="fas fa-save"></i> Save Today's Entry
+                    </button>
+                </div>
+
+                <!-- Past Entries Timeline -->
+                <div class="diary-history-section">
+                    <div class="diary-history-title"><i class="fas fa-history"></i> Past Entries</div>
+                    <div id="diaryHistoryList"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
